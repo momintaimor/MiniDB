@@ -2,6 +2,10 @@
 
 [Try the live demo](https://minidb-demo.mattekiwi5.chatgpt.site) · [Portfolio source history](https://github.com/momintaimor/momintaimoor/tree/main/projects/MiniDB).
 
+[![MiniDB native recovery demo: 164 bytes of valid records retained, 16 bytes of incomplete tail removed, and no recovery needed on the second reopen.](docs/recovery-preview.jpg)](https://minidb-demo.mattekiwi5.chatgpt.site)
+
+*Native run with synthetic records. The interrupted write is simulated by appending an incomplete frame.*
+
 Portfolio learning project developed with AI assistance; see the design and reproducible tests below.
 
 A C++17 persistence project: an append-only key–value file, a recoverable tail, a rebuilt hash index, and a small SQL-style command interface. The benchmark and replay are captured from this engine, not invented.
