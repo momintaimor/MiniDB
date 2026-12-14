@@ -4,7 +4,17 @@
 
 [![MiniDB native recovery demo: 164 bytes of valid records retained, 16 bytes of incomplete tail removed, and no recovery needed on the second reopen.](docs/recovery-preview.jpg)](https://minidb-demo.mattekiwi5.chatgpt.site)
 
-*Native run with synthetic records. The interrupted write is simulated by appending an incomplete frame.*
+## Reproduce an interrupted write
+
+From the repo root on Linux or macOS with a C++17 compiler:
+
+```sh
+./build.sh && ./bin/minidb demo
+```
+
+The demo writes five complete records (164 bytes), then appends a 16-byte header without its record body to simulate an interrupted write. On reopen, MiniDB removes only that incomplete tail, rebuilds its index, and returns `atlas=interview` and `cirrus=assessment`. The deleted key `boreal` stays deleted; the incomplete write never creates `delta`. A second reopen in the same process finds nothing else to remove.
+
+[Inspect the browser replay](https://minidb-demo.mattekiwi5.chatgpt.site) or [read the recovery tests](tests/test_cli.py). The replay uses a recorded native run with synthetic data. This tests an incomplete append, not power-loss durability.
 
 Portfolio learning project developed with AI assistance; see the design and reproducible tests below.
 
@@ -40,7 +50,7 @@ On Windows, use PowerShell with `bin\minidb.exe` in place of `./bin/minidb`. `sq
 
 1. **Write a binary frame.** Each record has a 16-byte header: four-byte `MDB1` magic, a little-endian 32-bit body length, a 32-bit body checksum, then a checksum of those first 12 header bytes. The body is an operation byte (`P` or `D`), a little-endian key length, the key, and the remaining value bytes. Checksums are FNV-1a for accidental damage detection, not cryptographic authenticity.
 2. **Flush before acknowledgment.** A native write flushes the stdio buffer and calls `fsync` (POSIX) or `_commit` (Windows) before adding the pointer to the in-memory index. A failed append/flush makes that open store unusable until reopen, because the result is uncertain. One process owns the file with an exclusive OS lock. The benchmark alone uses a buffered synthetic fixture; its measured portion is read-only.
-3. **Rebuild and recover.** Startup scans all valid records to reconstruct a key-to-latest-offset hash index. A tombstone deletes the key from the index. A trailing incomplete header or checksum-validated header with an incomplete body is truncated. Opening a file with a fully read but damaged header or body fails without deleting bytes. The native demo appends a known 16-byte prefix from another valid frame, verifies the old values survive, then verifies a clean second restart.
+3. **Rebuild and recover.** Startup scans all valid records to reconstruct a key-to-latest-offset hash index. A tombstone deletes the key from the index. A trailing incomplete header or checksum-validated header with an incomplete body is truncated. Opening a file with a fully read but damaged header or body fails without deleting bytes. The native demo appends a known 16-byte prefix from another valid frame, verifies the old values survive, then verifies a clean second reopen.
 4. **Measure equivalent operations.** Indexed lookup retrieves a pointer then reads and verifies one frame. Sequential lookup streams all records and returns the most recent live value. The benchmark uses the same seeded successful lookups in both paths, validates matching outputs, warms the cache, alternates run order, and reports medians.
 
 This is a single-process, local learning database, not a replacement for SQLite. File open costs O(total historical records); memory scales with live key count. Old records are not compacted. FNV is not a guarantee against malicious or every possible corruption. There is no directory fsync for new file creation, multi-write transaction, B+ tree, page cache, range index, network protocol, concurrent access, or hard power-loss claim. The file format is little-endian by design.
