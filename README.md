@@ -1,8 +1,6 @@
 # MiniDB
 
-[Try the live demo](https://minidb-demo.mattekiwi5.chatgpt.site) · [Portfolio source history](https://github.com/momintaimor/momintaimoor/tree/main/projects/MiniDB).
-
-[![MiniDB native recovery demo: 164 bytes of valid records retained, 16 bytes of incomplete tail removed, and no recovery needed on the second reopen.](docs/recovery-preview.jpg)](https://minidb-demo.mattekiwi5.chatgpt.site)
+![MiniDB native recovery demo: 164 bytes of valid records retained, 16 bytes of incomplete tail removed, and no recovery needed on the second reopen.](docs/recovery-preview.jpg)
 
 ## Reproduce an interrupted write
 
@@ -14,7 +12,7 @@ From the repo root on Linux or macOS with a C++17 compiler:
 
 The demo writes five complete records (164 bytes), then appends a 16-byte header without its record body to simulate an interrupted write. On reopen, MiniDB removes only that incomplete tail, rebuilds its index, and returns `atlas=interview` and `cirrus=assessment`. The deleted key `boreal` stays deleted; the incomplete write never creates `delta`. A second reopen in the same process finds nothing else to remove.
 
-[Inspect the browser replay](https://minidb-demo.mattekiwi5.chatgpt.site) or [read the recovery tests](tests/test_cli.py). The replay uses a recorded native run with synthetic data. This tests an incomplete append, not power-loss durability.
+[Read the recovery tests](tests/test_cli.py). This native run uses synthetic data and tests an incomplete append, not power-loss durability.
 
 Portfolio learning project developed with AI assistance; see the design and reproducible tests below.
 
